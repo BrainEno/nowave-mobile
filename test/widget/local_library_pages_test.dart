@@ -659,4 +659,63 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'writer desk saves immediately on Save Now and renders No Wave literary preview',
+    (tester) async {
+      await _pumpLocalApp(tester, localRouter());
+      await tester.tap(find.text(_zh.localLibraryNew));
+      await settle(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), '冬日札记');
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        '# 第一节\n\n窗外下着安静的雨。',
+      );
+      await tester.pump();
+
+      // Desk bar shows live metrics and offers one-tap Save Now while dirty.
+      expect(
+        find.byKey(const ValueKey('local-editor-desk-bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('local-editor-save-now')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('local-editor-save-now')));
+      await settle(tester);
+
+      expect(find.text(_zh.localEditorStatusSaved), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('local-editor-saved-time')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('local-editor-save-now')), findsNothing);
+
+      // Toggle into No Wave literary preview mode.
+      await tester.tap(
+        find.byKey(const ValueKey('local-editor-preview-toggle')),
+      );
+      await settle(tester);
+
+      expect(
+        find.byKey(const ValueKey('local-article-reader-view')),
+        findsOneWidget,
+      );
+      expect(find.text('冬日札记'), findsOneWidget);
+      expect(find.text(_zh.articleEnd), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+
+      // Toggle back to writing mode with text preserved intact.
+      await tester.tap(
+        find.byKey(const ValueKey('local-editor-preview-toggle')),
+      );
+      await settle(tester);
+
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.text('冬日札记'), findsOneWidget);
+    },
+  );
 }

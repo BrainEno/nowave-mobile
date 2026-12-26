@@ -857,4 +857,38 @@ void main() {
     cubit.edit(title: 'x', body: 'y');
     expect(cubit.state.status, isNot(LocalSaveStatus.unsaved));
   });
+
+  test(
+    'lastSavedAt reflects loaded revision and updates after each save',
+    () async {
+      final loadedAt = DateTime.utc(2026, 12, 26, 9, 0);
+      final savedAt = DateTime.utc(2026, 12, 26, 9, 15);
+      _ok(
+        await repository.create(
+          LocalArticle(
+            id: _id,
+            title: 'Initial',
+            body: 'First paragraph',
+            createdAt: loadedAt,
+            updatedAt: loadedAt,
+          ),
+        ),
+      );
+
+      final cubit = LocalEditorCubit(
+        repository: repository,
+        articleId: _id,
+        debounce: const Duration(milliseconds: 50),
+        now: () => savedAt,
+      );
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(cubit.state.lastSavedAt, loadedAt);
+
+      cubit.edit(title: 'Initial', body: 'Updated paragraph');
+      expect(await cubit.flush(), isTrue);
+      expect(cubit.state.status, LocalSaveStatus.saved);
+      expect(cubit.state.lastSavedAt, savedAt);
+    },
+  );
 }

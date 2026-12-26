@@ -2836,5 +2836,26 @@
   "localIntelDuplicateEmpty": "No duplicate or near-duplicate drafts found.",
   "localIntelDuplicateExactBadge": "Exact match",
   "localIntelDuplicateNearBadge": "Near match",
-  "localIntelDuplicateInspectPair": "Compare top pair"
+  "localIntelDuplicateInspectPair": "Compare top pair",
+  "localEditorPreviewTooltip": "Literary preview",
+  "localEditorEditTooltip": "Back to writing",
+  "localEditorSaveNow": "Save now",
+  "localEditorAutosaveActive": "Auto-save on",
+  "localEditorReaderEmptyBody": "Nothing written yet. Return to the desk to begin.",
+  "localEditorWordCount": "{count} words",
+  "@localEditorWordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "localEditorReadingMinutes": "{minutes} min read",
+  "@localEditorReadingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

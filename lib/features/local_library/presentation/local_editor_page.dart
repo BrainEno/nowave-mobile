@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:belog/core/config/app_durations.dart';
 import 'package:belog/core/content_source/content_source_status.dart';
+import 'package:belog/core/design/components/no_wave_button.dart';
 import 'package:belog/core/design/components/no_wave_confirm_dialog.dart';
 import 'package:belog/core/design/components/no_wave_loading_label.dart';
 import 'package:belog/core/design/components/no_wave_notice.dart';
@@ -579,14 +580,17 @@ class _LocalEditorViewState extends State<_LocalEditorView>
                         hintText: l10n.localEditorTitleHint,
                         border: InputBorder.none,
                       ),
-                      style: NoWaveTypography.title(context, size: 26),
+                      style: NoWaveTypography.title(
+                        context,
+                        size: NoWaveTypeScale.bodyHeading1,
+                      ),
                     ),
                     Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outlineVariant.withValues(alpha: 0.4),
+                      height: NoWaveSizes.divider,
+                      thickness: NoWaveStroke.hairline,
+                      color: Theme.of(context).colorScheme.onSurface.withAlpha(
+                        NoWaveOpacity.dividerAlpha,
+                      ),
                     ),
                     const SizedBox(height: NoWaveSpacing.medium),
                     Expanded(
@@ -653,7 +657,10 @@ class _WriterDeskBar extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLowest,
         border: Border(
           top: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: theme.colorScheme.onSurface.withAlpha(
+              NoWaveOpacity.dividerAlpha,
+            ),
+            width: NoWaveStroke.hairline,
           ),
         ),
       ),
@@ -674,16 +681,11 @@ class _WriterDeskBar extends StatelessWidget {
               ),
             ),
             if (canSaveNow)
-              TextButton(
+              NoWaveButton(
                 key: const ValueKey('local-editor-save-now'),
+                label: l10n.localEditorSaveNow,
                 onPressed: onSaveNow,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NoWaveSpacing.small,
-                  ),
-                ),
-                child: Text(l10n.localEditorSaveNow),
+                variant: NoWaveButtonVariant.quiet,
               )
             else
               Text(

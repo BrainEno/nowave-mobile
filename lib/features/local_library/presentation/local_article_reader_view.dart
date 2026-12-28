@@ -1,3 +1,4 @@
+import 'package:belog/core/design/components/no_wave_button.dart';
 import 'package:belog/core/design/components/no_wave_end_mark.dart';
 import 'package:belog/core/design/design_tokens.dart';
 import 'package:belog/core/l10n/l10n.dart';
@@ -75,10 +76,10 @@ class LocalArticleReaderView extends StatelessWidget {
                 ),
                 const SizedBox(height: NoWaveSpacing.large),
                 Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.45,
+                  height: NoWaveSizes.divider,
+                  thickness: NoWaveStroke.hairline,
+                  color: theme.colorScheme.onSurface.withAlpha(
+                    NoWaveOpacity.dividerAlpha,
                   ),
                 ),
                 const SizedBox(height: NoWaveSpacing.section),
@@ -107,10 +108,12 @@ class LocalArticleReaderView extends StatelessWidget {
                         ),
                         if (onBackToWriting != null) ...[
                           const SizedBox(height: NoWaveSpacing.medium),
-                          OutlinedButton.icon(
+                          NoWaveButton(
+                            label: l10n.localEditorEditTooltip,
                             onPressed: onBackToWriting,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: Text(l10n.localEditorEditTooltip),
+                            variant: NoWaveButtonVariant.secondary,
+                            icon: Icons.edit_outlined,
+                            iconSize: NoWaveIconSize.inline,
                           ),
                         ],
                       ],

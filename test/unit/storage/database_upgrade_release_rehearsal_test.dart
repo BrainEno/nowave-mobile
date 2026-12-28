@@ -183,7 +183,7 @@ void main() {
         );
         raw.execute('PRAGMA user_version = 21');
       } finally {
-        raw.dispose();
+        raw.close();
       }
 
       // Open via AppDatabase.openForLaunch -> triggers migration 21 -> 26.
@@ -273,7 +273,7 @@ void main() {
         );
         raw.execute('PRAGMA user_version = 23');
       } finally {
-        raw.dispose();
+        raw.close();
       }
 
       final upgraded = await AppDatabase.openForLaunch(dbFile);

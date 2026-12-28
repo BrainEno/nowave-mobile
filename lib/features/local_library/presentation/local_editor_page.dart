@@ -509,97 +509,97 @@ class _LocalEditorViewState extends State<_LocalEditorView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: NoWaveSizes.contentColumn,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  NoWaveSpacing.large,
-                  NoWaveSpacing.medium,
-                  NoWaveSpacing.large,
-                  NoWaveSpacing.small,
+          child: SingleChildScrollView(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: NoWaveSizes.contentColumn,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: _SaveStatus(state: state)),
-                        if (state.lastSavedAt != null)
-                          Text(
-                            formatLocalSaveTime(state.lastSavedAt!),
-                            key: const ValueKey('local-editor-saved-time'),
-                            style: NoWaveTypography.metaLabel(
-                              context,
-                              color: Theme.of(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NoWaveSpacing.large,
+                    NoWaveSpacing.medium,
+                    NoWaveSpacing.large,
+                    NoWaveSpacing.small,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: _SaveStatus(state: state)),
+                          if (state.lastSavedAt != null)
+                            Text(
+                              formatLocalSaveTime(state.lastSavedAt!),
+                              key: const ValueKey('local-editor-saved-time'),
+                              style: NoWaveTypography.metaLabel(
                                 context,
-                              ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
+                        ],
+                      ),
+                      LocalLibrarySourceLine(status: widget.sourceStatus),
+                      if (state.recovered) ...[
+                        const SizedBox(height: NoWaveSpacing.small),
+                        Text(l10n.localEditorRecovered),
                       ],
-                    ),
-                    LocalLibrarySourceLine(status: widget.sourceStatus),
-                    if (state.recovered) ...[
-                      const SizedBox(height: NoWaveSpacing.small),
-                      Text(l10n.localEditorRecovered),
-                    ],
-                    if (state.slotAccess != LocalDraftSlotAccess.writable &&
-                        state.articleId == null) ...[
-                      const SizedBox(height: NoWaveSpacing.small),
-                      // An empty slot and an unreadable one are different facts, and the
-                      // author is told which one they are looking at - the alternative is
-                      // a screen that quietly agrees that their draft is gone.
-                      NoWaveNotice(
-                        key: const ValueKey('local-editor-slot'),
-                        tone: state.slotAccess == LocalDraftSlotAccess.unknown
-                            ? NoWaveNoticeTone.error
-                            : NoWaveNoticeTone.warning,
-                        isLive: true,
-                        message:
-                            state.slotAccess == LocalDraftSlotAccess.unknown
-                            ? l10n.localEditorSlotUnreadable
-                            : l10n.localEditorSlotElsewhere,
-                        actionLabel:
-                            state.slotAccess == LocalDraftSlotAccess.unknown
-                            ? l10n.actionRetry
-                            : null,
-                        onAction:
-                            state.slotAccess == LocalDraftSlotAccess.unknown
-                            ? _retrySlotRead
-                            : null,
+                      if (state.slotAccess != LocalDraftSlotAccess.writable &&
+                          state.articleId == null) ...[
+                        const SizedBox(height: NoWaveSpacing.small),
+                        // An empty slot and an unreadable one are different facts, and the
+                        // author is told which one they are looking at - the alternative is
+                        // a screen that quietly agrees that their draft is gone.
+                        NoWaveNotice(
+                          key: const ValueKey('local-editor-slot'),
+                          tone: state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? NoWaveNoticeTone.error
+                              : NoWaveNoticeTone.warning,
+                          isLive: true,
+                          message:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? l10n.localEditorSlotUnreadable
+                              : l10n.localEditorSlotElsewhere,
+                          actionLabel:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? l10n.actionRetry
+                              : null,
+                          onAction:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? _retrySlotRead
+                              : null,
+                        ),
+                      ],
+                      const SizedBox(height: NoWaveSpacing.medium),
+                      TextField(
+                        controller: _title,
+                        onChanged: (_) => _onEdit(),
+                        decoration: InputDecoration(
+                          hintText: l10n.localEditorTitleHint,
+                          border: InputBorder.none,
+                        ),
+                        style: NoWaveTypography.title(
+                          context,
+                          size: NoWaveTypeScale.bodyHeading1,
+                        ),
                       ),
-                    ],
-                    const SizedBox(height: NoWaveSpacing.medium),
-                    TextField(
-                      controller: _title,
-                      onChanged: (_) => _onEdit(),
-                      decoration: InputDecoration(
-                        hintText: l10n.localEditorTitleHint,
-                        border: InputBorder.none,
+                      Divider(
+                        height: NoWaveSizes.divider,
+                        thickness: NoWaveStroke.hairline,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withAlpha(NoWaveOpacity.dividerAlpha),
                       ),
-                      style: NoWaveTypography.title(
-                        context,
-                        size: NoWaveTypeScale.bodyHeading1,
-                      ),
-                    ),
-                    Divider(
-                      height: NoWaveSizes.divider,
-                      thickness: NoWaveStroke.hairline,
-                      color: Theme.of(context).colorScheme.onSurface.withAlpha(
-                        NoWaveOpacity.dividerAlpha,
-                      ),
-                    ),
-                    const SizedBox(height: NoWaveSpacing.medium),
-                    Expanded(
-                      child: TextField(
+                      const SizedBox(height: NoWaveSpacing.medium),
+                      TextField(
                         controller: _body,
                         focusNode: _bodyFocus,
                         onChanged: (_) => _onEdit(),
+                        minLines: 8,
                         maxLines: null,
-                        expands: true,
+                        keyboardType: TextInputType.multiline,
                         textAlignVertical: TextAlignVertical.top,
                         style: NoWaveTypography.title(
                           context,
@@ -610,8 +610,8 @@ class _LocalEditorViewState extends State<_LocalEditorView>
                           border: InputBorder.none,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -688,9 +688,13 @@ class _WriterDeskBar extends StatelessWidget {
                 variant: NoWaveButtonVariant.quiet,
               )
             else
-              Text(
-                l10n.localEditorAutosaveActive,
-                style: NoWaveTypography.metaLabel(context, color: muted),
+              Flexible(
+                child: Text(
+                  l10n.localEditorAutosaveActive,
+                  style: NoWaveTypography.metaLabel(context, color: muted),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
               ),
           ],
         ),

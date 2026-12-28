@@ -68,16 +68,18 @@ class LocalLibraryFilterBar extends StatelessWidget {
           ),
           const SizedBox(height: NoWaveSpacing.small),
         ],
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: NoWaveSpacing.small,
+          runSpacing: NoWaveSpacing.xs,
           children: [
-            Expanded(
-              child: Text(
-                l10n.localLibraryCountSummary(articleCount),
-                key: const ValueKey('local-library-count-summary'),
-                style: NoWaveTypography.meta(
-                  context,
-                ).copyWith(color: scheme.onSurfaceVariant),
-              ),
+            Text(
+              l10n.localLibraryCountSummary(articleCount),
+              key: const ValueKey('local-library-count-summary'),
+              style: NoWaveTypography.meta(
+                context,
+              ).copyWith(color: scheme.onSurfaceVariant),
             ),
             PopupMenuButton<LocalLibrarySortOrder>(
               key: const ValueKey('local-library-sort-button'),
@@ -100,7 +102,9 @@ class LocalLibraryFilterBar extends StatelessWidget {
                         else
                           const SizedBox(width: NoWaveIconSize.inline),
                         const SizedBox(width: NoWaveSpacing.small),
-                        Text(localLibrarySortOrderLabel(l10n, order)),
+                        Flexible(
+                          child: Text(localLibrarySortOrderLabel(l10n, order)),
+                        ),
                       ],
                     ),
                   ),
@@ -119,9 +123,12 @@ class LocalLibraryFilterBar extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: NoWaveSpacing.xs),
-                    Text(
-                      localLibrarySortOrderLabel(l10n, sortOrder),
-                      style: NoWaveTypography.metaLabel(context),
+                    Flexible(
+                      child: Text(
+                        localLibrarySortOrderLabel(l10n, sortOrder),
+                        style: NoWaveTypography.metaLabel(context),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),

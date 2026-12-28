@@ -62,12 +62,15 @@ class LocalArticleReaderView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  displayTitle,
-                  style: NoWaveTypography.title(
-                    context,
-                    size: NoWaveTypeScale.pageTitle,
-                  ).copyWith(height: 1.28),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    displayTitle,
+                    style: NoWaveTypography.title(
+                      context,
+                      size: NoWaveTypeScale.pageTitle,
+                    ).copyWith(height: 1.28),
+                  ),
                 ),
                 const SizedBox(height: NoWaveSpacing.small),
                 Text(
@@ -75,11 +78,13 @@ class LocalArticleReaderView extends StatelessWidget {
                   style: NoWaveTypography.metaLabel(context, color: muted),
                 ),
                 const SizedBox(height: NoWaveSpacing.large),
-                Divider(
-                  height: NoWaveSizes.divider,
-                  thickness: NoWaveStroke.hairline,
-                  color: theme.colorScheme.onSurface.withAlpha(
-                    NoWaveOpacity.dividerAlpha,
+                ExcludeSemantics(
+                  child: Divider(
+                    height: NoWaveSizes.divider,
+                    thickness: NoWaveStroke.hairline,
+                    color: theme.colorScheme.onSurface.withAlpha(
+                      NoWaveOpacity.dividerAlpha,
+                    ),
                   ),
                 ),
                 const SizedBox(height: NoWaveSpacing.section),

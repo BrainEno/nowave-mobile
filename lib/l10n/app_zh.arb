@@ -2042,5 +2042,12 @@
   "localIntelDuplicateEmpty": "未发现重复或近似重复的文稿。",
   "localIntelDuplicateExactBadge": "完全一致",
   "localIntelDuplicateNearBadge": "高度相似",
-  "localIntelDuplicateInspectPair": "对比最相似两篇"
+  "localIntelDuplicateInspectPair": "对比最相似两篇",
+  "localEditorPreviewTooltip": "文学阅读预览",
+  "localEditorEditTooltip": "返回写作",
+  "localEditorSaveNow": "立即保存",
+  "localEditorAutosaveActive": "已开启自动保存",
+  "localEditorReaderEmptyBody": "尚未写下正文，返回写作台即可开始。",
+  "localEditorWordCount": "{count} 字",
+  "localEditorReadingMinutes": "约 {minutes} 分钟"
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:belog/core/config/app_durations.dart';
 import 'package:belog/core/content_source/content_source_status.dart';
+import 'package:belog/core/design/components/no_wave_button.dart';
 import 'package:belog/core/design/components/no_wave_confirm_dialog.dart';
 import 'package:belog/core/design/components/no_wave_loading_label.dart';
 import 'package:belog/core/design/components/no_wave_notice.dart';
@@ -9,6 +10,7 @@ import 'package:belog/core/design/design_tokens.dart';
 import 'package:belog/core/error/failures.dart';
 import 'package:belog/core/l10n/failure_l10n.dart';
 import 'package:belog/core/l10n/l10n.dart';
+import 'package:belog/core/theme/no_wave_typography.dart';
 import 'package:belog/core/utils/show_snackbar.dart';
 import 'package:belog/features/local_library/domain/local_article.dart';
 import 'package:belog/features/local_library/domain/local_article_repository.dart';
@@ -17,6 +19,7 @@ import 'package:belog/features/local_library/domain/local_editorial_checklist.da
 import 'package:belog/features/local_library/presentation/document_outline_sheet.dart';
 import 'package:belog/features/local_library/presentation/document_stats_sheet.dart';
 import 'package:belog/features/local_library/presentation/editorial_readiness_sheet.dart';
+import 'package:belog/features/local_library/presentation/local_article_reader_view.dart';
 import 'package:belog/features/local_library/presentation/local_editor_cubit.dart';
 import 'package:belog/features/local_library/presentation/local_intelligence_l10n.dart';
 import 'package:belog/features/local_library/presentation/local_library_source_line.dart';
@@ -120,6 +123,7 @@ class _LocalEditorViewState extends State<_LocalEditorView>
   final _bodyFocus = FocusNode();
   bool _filled = false;
   bool _leaving = false;
+  bool _previewMode = false;
 
   /// The cubit is captured once: `dispose()` runs while the provider above is
   /// still mounted, but `context` must not be read from there.
@@ -190,6 +194,15 @@ class _LocalEditorViewState extends State<_LocalEditorView>
 
   void _onEdit() {
     context.read<LocalEditorCubit>().edit(title: _title.text, body: _body.text);
+  }
+
+  void _togglePreview() {
+    FocusScope.of(context).unfocus();
+    setState(() => _previewMode = !_previewMode);
+  }
+
+  Future<void> _saveNow() async {
+    await context.read<LocalEditorCubit>().flush();
   }
 
   /// Leaves only when the text is on disk, or when the author accepts losing
@@ -398,6 +411,19 @@ class _LocalEditorViewState extends State<_LocalEditorView>
                 onPressed: _leave,
               ),
               actions: [
+                if (!state.loading && !state.missing)
+                  IconButton(
+                    key: const ValueKey('local-editor-preview-toggle'),
+                    tooltip: _previewMode
+                        ? l10n.localEditorEditTooltip
+                        : l10n.localEditorPreviewTooltip,
+                    icon: Icon(
+                      _previewMode
+                          ? Icons.edit_outlined
+                          : Icons.menu_book_outlined,
+                    ),
+                    onPressed: _togglePreview,
+                  ),
                 if (!state.loading &&
                     !state.missing &&
                     state.articleId != null &&
@@ -467,63 +493,211 @@ class _LocalEditorViewState extends State<_LocalEditorView>
     if (state.missing) {
       return Center(child: Text(l10n.localEditorErrorNotFound));
     }
-    return Padding(
-      padding: const EdgeInsets.all(NoWaveSpacing.large),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SaveStatus(state: state),
-          LocalLibrarySourceLine(status: widget.sourceStatus),
-          if (state.recovered) ...[
-            const SizedBox(height: NoWaveSpacing.small),
-            Text(l10n.localEditorRecovered),
-          ],
-          if (state.slotAccess != LocalDraftSlotAccess.writable &&
-              state.articleId == null) ...[
-            const SizedBox(height: NoWaveSpacing.small),
-            // An empty slot and an unreadable one are different facts, and the
-            // author is told which one they are looking at - the alternative is
-            // a screen that quietly agrees that their draft is gone.
-            NoWaveNotice(
-              key: const ValueKey('local-editor-slot'),
-              tone: state.slotAccess == LocalDraftSlotAccess.unknown
-                  ? NoWaveNoticeTone.error
-                  : NoWaveNoticeTone.warning,
-              isLive: true,
-              message: state.slotAccess == LocalDraftSlotAccess.unknown
-                  ? l10n.localEditorSlotUnreadable
-                  : l10n.localEditorSlotElsewhere,
-              actionLabel: state.slotAccess == LocalDraftSlotAccess.unknown
-                  ? l10n.actionRetry
-                  : null,
-              onAction: state.slotAccess == LocalDraftSlotAccess.unknown
-                  ? _retrySlotRead
-                  : null,
-            ),
-          ],
-          const SizedBox(height: NoWaveSpacing.medium),
-          TextField(
-            controller: _title,
-            onChanged: (_) => _onEdit(),
-            decoration: InputDecoration(hintText: l10n.localEditorTitleHint),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: NoWaveSpacing.medium),
-          Expanded(
-            child: TextField(
-              controller: _body,
-              focusNode: _bodyFocus,
-              onChanged: (_) => _onEdit(),
-              maxLines: null,
-              expands: true,
-              textAlignVertical: TextAlignVertical.top,
-              decoration: InputDecoration(
-                hintText: l10n.localEditorBodyHint,
-                border: InputBorder.none,
+    if (_previewMode) {
+      return LocalArticleReaderView(
+        title: _title.text,
+        body: _body.text,
+        lastSavedAt: state.lastSavedAt,
+        onBackToWriting: _togglePreview,
+      );
+    }
+    final stats = LocalDocumentAnalyzer.computeStats(_body.text);
+    final canSaveNow =
+        state.status == LocalSaveStatus.unsaved ||
+        state.status == LocalSaveStatus.failed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: NoWaveSizes.contentColumn,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NoWaveSpacing.large,
+                    NoWaveSpacing.medium,
+                    NoWaveSpacing.large,
+                    NoWaveSpacing.small,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: _SaveStatus(state: state)),
+                          if (state.lastSavedAt != null)
+                            Text(
+                              formatLocalSaveTime(state.lastSavedAt!),
+                              key: const ValueKey('local-editor-saved-time'),
+                              style: NoWaveTypography.metaLabel(
+                                context,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                      LocalLibrarySourceLine(status: widget.sourceStatus),
+                      if (state.recovered) ...[
+                        const SizedBox(height: NoWaveSpacing.small),
+                        Text(l10n.localEditorRecovered),
+                      ],
+                      if (state.slotAccess != LocalDraftSlotAccess.writable &&
+                          state.articleId == null) ...[
+                        const SizedBox(height: NoWaveSpacing.small),
+                        // An empty slot and an unreadable one are different facts, and the
+                        // author is told which one they are looking at - the alternative is
+                        // a screen that quietly agrees that their draft is gone.
+                        NoWaveNotice(
+                          key: const ValueKey('local-editor-slot'),
+                          tone: state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? NoWaveNoticeTone.error
+                              : NoWaveNoticeTone.warning,
+                          isLive: true,
+                          message:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? l10n.localEditorSlotUnreadable
+                              : l10n.localEditorSlotElsewhere,
+                          actionLabel:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? l10n.actionRetry
+                              : null,
+                          onAction:
+                              state.slotAccess == LocalDraftSlotAccess.unknown
+                              ? _retrySlotRead
+                              : null,
+                        ),
+                      ],
+                      const SizedBox(height: NoWaveSpacing.medium),
+                      TextField(
+                        controller: _title,
+                        onChanged: (_) => _onEdit(),
+                        decoration: InputDecoration(
+                          hintText: l10n.localEditorTitleHint,
+                          border: InputBorder.none,
+                        ),
+                        style: NoWaveTypography.title(
+                          context,
+                          size: NoWaveTypeScale.bodyHeading1,
+                        ),
+                      ),
+                      Divider(
+                        height: NoWaveSizes.divider,
+                        thickness: NoWaveStroke.hairline,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withAlpha(NoWaveOpacity.dividerAlpha),
+                      ),
+                      const SizedBox(height: NoWaveSpacing.medium),
+                      TextField(
+                        controller: _body,
+                        focusNode: _bodyFocus,
+                        onChanged: (_) => _onEdit(),
+                        minLines: 8,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: NoWaveTypography.title(
+                          context,
+                          size: NoWaveTypeScale.articleBody,
+                        ).copyWith(fontWeight: FontWeight.w400, height: 1.85),
+                        decoration: InputDecoration(
+                          hintText: l10n.localEditorBodyHint,
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ],
+        ),
+        _WriterDeskBar(
+          wordCount: stats.totalWordUnits,
+          readingMinutes: stats.estimatedReadingMinutes,
+          canSaveNow: canSaveNow,
+          onSaveNow: _saveNow,
+        ),
+      ],
+    );
+  }
+}
+
+class _WriterDeskBar extends StatelessWidget {
+  const _WriterDeskBar({
+    required this.wordCount,
+    required this.readingMinutes,
+    required this.canSaveNow,
+    required this.onSaveNow,
+  });
+
+  final int wordCount;
+  final int readingMinutes;
+  final bool canSaveNow;
+  final VoidCallback onSaveNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final metricParts = <String>[
+      l10n.localEditorWordCount(wordCount),
+      if (readingMinutes > 0) l10n.localEditorReadingMinutes(readingMinutes),
+    ];
+
+    return Container(
+      key: const ValueKey('local-editor-desk-bar'),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.onSurface.withAlpha(
+              NoWaveOpacity.dividerAlpha,
+            ),
+            width: NoWaveStroke.hairline,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: NoWaveSpacing.large,
+        vertical: NoWaveSpacing.small,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                metricParts.join(' · '),
+                key: const ValueKey('local-editor-desk-metrics'),
+                style: NoWaveTypography.metaLabel(context, color: muted),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (canSaveNow)
+              NoWaveButton(
+                key: const ValueKey('local-editor-save-now'),
+                label: l10n.localEditorSaveNow,
+                onPressed: onSaveNow,
+                variant: NoWaveButtonVariant.quiet,
+              )
+            else
+              Flexible(
+                child: Text(
+                  l10n.localEditorAutosaveActive,
+                  style: NoWaveTypography.metaLabel(context, color: muted),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

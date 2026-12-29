@@ -46,6 +46,7 @@ class LocalEditorState extends Equatable {
     this.title = '',
     this.body = '',
     this.status = LocalSaveStatus.idle,
+    this.lastSavedAt,
     this.error,
     this.recovered = false,
     this.missing = false,
@@ -60,6 +61,10 @@ class LocalEditorState extends Equatable {
   final String title;
   final String body;
   final LocalSaveStatus status;
+
+  /// Timestamp of the last repository-confirmed save or loaded revision.
+  /// Null until a persisted row exists on disk.
+  final DateTime? lastSavedAt;
   final LocalEditorError? error;
 
   /// True when an unsaved buffer from before the last close was restored.
@@ -79,6 +84,7 @@ class LocalEditorState extends Equatable {
     String? title,
     String? body,
     LocalSaveStatus? status,
+    DateTime? lastSavedAt,
     LocalEditorError? error,
     bool clearError = false,
     bool? recovered,
@@ -91,6 +97,7 @@ class LocalEditorState extends Equatable {
     title: title ?? this.title,
     body: body ?? this.body,
     status: status ?? this.status,
+    lastSavedAt: lastSavedAt ?? this.lastSavedAt,
     error: clearError ? null : (error ?? this.error),
     recovered: recovered ?? this.recovered,
     missing: missing ?? this.missing,
@@ -105,6 +112,7 @@ class LocalEditorState extends Equatable {
     title,
     body,
     status,
+    lastSavedAt,
     error,
     recovered,
     missing,
@@ -269,6 +277,7 @@ class LocalEditorCubit extends Cubit<LocalEditorState> {
         body: body,
         recovered: recovered,
         status: recovered ? LocalSaveStatus.unsaved : LocalSaveStatus.saved,
+        lastSavedAt: article.updatedAt,
         // A buffer typed against a revision that is no longer current cannot be
         // told apart from text someone else replaced, so it is not written over
         // the row and not deleted either - it is named. Silence here used to
@@ -479,6 +488,7 @@ class LocalEditorCubit extends Cubit<LocalEditorState> {
       _set(
         state.copyWith(
           articleId: id,
+          lastSavedAt: now,
           // The row is the durable place from here on, slot rules included.
           slotAccess: LocalDraftSlotAccess.writable,
         ),
@@ -695,11 +705,11 @@ class LocalEditorCubit extends Cubit<LocalEditorState> {
     if (_deleted) return;
     if (title == _latestTitle && body == _latestBody) {
       _dirty = false;
-      _set(state.copyWith(status: LocalSaveStatus.saved));
+      _set(state.copyWith(status: LocalSaveStatus.saved, lastSavedAt: now));
     } else {
       // The author kept typing while this write was in flight. Its text is
       // on disk, the newer text is still pending.
-      _set(state.copyWith(status: LocalSaveStatus.unsaved));
+      _set(state.copyWith(status: LocalSaveStatus.unsaved, lastSavedAt: now));
       _scheduleSave();
     }
   }
